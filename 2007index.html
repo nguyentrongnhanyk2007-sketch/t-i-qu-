@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Túi Mù — Bóc Quà</title>
+  <meta name="description" content="Trang trải nghiệm bóc túi mù — hiệu ứng mượt, upload ảnh, chọn quà, cài đặt, GitHub Pages" />
+  <style>
+    :root{
+      --bg:#0f172a; --card:#0b1220; --accent:#ff7ab6; --glass: rgba(255,255,255,0.06);
+      --glass-2: rgba(255,255,255,0.03);
+    }
+    html,body{height:100%;margin:0;font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; background: radial-gradient(1200px 600px at 10% 10%, rgba(255,122,182,0.06), transparent), linear-gradient(180deg,#051024 0%, #081025 100%); color:#e6eef8}
+    .app{min-height:100vh;display:flex;gap:24px;padding:32px;box-sizing:border-box}
+    .left{flex:1;display:flex;flex-direction:column;gap:20px}
+    .right{width:380px}
+    .header{display:flex;align-items:center;gap:12px}
+    .logo{width:64px;height:64px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#5cd6ff);display:flex;align-items:center;justify-content:center;font-weight:700;color:#021422;box-shadow:0 6px 24px rgba(0,0,0,0.5)}
+    h1{font-size:20px;margin:0}
+    p.lead{margin:0;color:#bcd5ea}
+
+    .stage{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);border-radius:16px;padding:20px;display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:18px;align-items:start}
+
+    /* bag card */
+    .bag{position:relative;height:260px;border-radius:14px;background:linear-gradient(180deg,#0b3650, #05304a);overflow:visible;display:flex;align-items:center;justify-content:center;box-shadow:0 12px 30px rgba(5,20,40,0.6);cursor:pointer;transform-origin:center}
+    .bag .wrap{position:relative;width:78%;height:68%;}
+    .bag .paper{position:absolute;inset:0;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.06),transparent);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;overflow:hidden}
+    .bag .paper .inner{position:relative;width:110%;height:110%;display:flex;align-items:center;justify-content:center}
+    .bag .label{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:var(--glass);padding:6px 10px;border-radius:999px;font-weight:600;color:#cfe8ff;font-size:13px}
+
+    /* ripped effect - top flap */
+    .flap{position:absolute;top:-6%;left:-4%;width:108%;height:46%;border-radius:12px;background:linear-gradient(180deg,#fff4 0,#0000 40%);transform-origin:top center;transition:transform 900ms cubic-bezier(.2,.9,.3,1), box-shadow 300ms}
+    .bag.open .flap{transform:rotateX(80deg) translateY(-6%);box-shadow:0 40px 80px rgba(0,0,0,0.6)}
+
+    /* inner prize */
+    .prize{position:absolute;top:26%;left:50%;transform:translateX(-50%);width:72%;height:48%;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity 400ms 600ms, transform 600ms;pointer-events:none}
+    .bag.open .prize{opacity:1;transform:translateX(-50%) translateY(-8%)}
+    .prize img{max-width:90%;max-height:58%;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,0.6)}
+    .prize .name{margin-top:8px;font-weight:700}
+
+    /* confetti canvas overlay */
+    #confetti{position:fixed;left:0;top:0;pointer-events:none;width:100%;height:100%;mix-blend-mode:screen}
+
+    /* controls */
+    .panel{background:linear-gradient(180deg,var(--glass-2),transparent);padding:18px;border-radius:12px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.02)}
+    label{display:block;font-size:13px;color:#9fc3ea;margin-bottom:6px}
+    input[type=text], textarea, select{width:100%;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:inherit;outline:none}
+    .row{display:flex;gap:10px}
+    .small{width:120px}
+    button{background:linear-gradient(90deg,var(--accent),#5cd6ff);border:none;padding:10px 12px;border-radius:10px;font-weight:700;color:#04202a;cursor:pointer}
+    .ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:#cfe8ff}
+
+    /* responsive */
+    @media(max-width:980px){.app{flex-direction:column}.right{width:100%}}
+
+    /* subtle animations */
+    .bag:hover{transform:translateY(-6px) scale(1.02)}
+
+    /* file preview */
+    .bg-preview{height:120px;border-radius:10px;background-size:cover;background-position:center;border:1px dashed rgba(255,255,255,0.04);display:flex;align-items:center;justify-content:center;color:#9fc3ea}
+
+    /* settings list */
+    .prize-list{max-height:220px;overflow:auto;padding:6px;display:flex;flex-direction:column;gap:8px}
+    .prize-item{display:flex;gap:8px;align-items:center;padding:8px;border-radius:8px;background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent)}
+    .prize-item img{width:46px;height:46px;border-radius:6px;object-fit:cover}
+    .muted{color:#9fb9d9;font-size:13px}
+
+    footer{opacity:0.7;margin-top:6px;font-size:13px}
+  </style>
+</head>
+<body>
+  <canvas id="confetti"></canvas>
+  <div class="app">
+    <div class="left">
+      <div class="header">
+        <div class="logo">TM</div>
+        <div>
+          <h1>Túi Mù — Bóc Quà</h1>
+          <p class="lead">Click túi để bóc — upload ảnh, thay quà, chỉnh settings, lưu cài đặt local.</p>
+        </div>
+      </div>
+
+      <div class="stage" id="stage">
+        <!-- bags will be injected here -->
+      </div>
+
+      <footer class="muted">Gợi ý: thêm ảnh prize bằng nút Settings → Add prize. Khi bóc xong có thể tải ảnh kết quả bằng chuột phải ảnh.</footer>
+    </div>
+
+    <aside class="right">
+      <div class="panel">
+        <label>Hình nền trang (upload)</label>
+        <div class="bg-preview" id="bgPreview">Chưa có hình</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <input type="file" id="bgFile" accept="image/*" />
+          <button class="ghost" id="clearBg">Xóa</button>
+        </div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)" />
+
+        <label>Số túi hiển thị</label>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+          <input id="bagCount" type="range" min="1" max="8" value="4" />
+          <div class="small" id="bagCountLabel">4</div>
+        </div>
+
+        <label>Danh sách quà</label>
+        <div class="prize-list" id="prizeList"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <input id="prizeName" type="text" placeholder="Tên quà (ví dụ: iPhone)" />
+          <input id="prizeImage" type="file" accept="image/*" />
+        </div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="addPrize">Thêm quà</button>
+          <button id="resetPrizes" class="ghost">Reset mặc định</button>
+        </div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)" />
+        <label>Hiệu ứng</label>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <button id="revealAll" class="ghost">Mở tất cả</button>
+          <button id="shuffle" class="ghost">Xáo bài</button>
+          <button id="randomPick">Chọn 1 ngẫu nhiên</button>
+        </div>
+
+        <hr style="margin:12px 0;border:none;border-top:1px solid rgba(255,255,255,0.03)" />
+
+        <div style="display:flex;gap:8px">
+          <button id="saveSettings">Lưu cài đặt</button>
+          <button id="loadSettings" class="ghost">Tải cài đặt</button>
+        </div>
+
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    /* ======= Data & Utilities ======= */
+    const defaultPrizes = [
+      {name:'Voucher 100k', img:''},
+      {name:'Móc khóa', img:''},
+      {name:'Tai nghe', img:''},
+      {name:'Combo trà sữa', img:''},
+      {name:'iPhone (đùa)', img:''}
+    ];
+
+    function readFileAsDataURL(file){
+      return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)});
+    }
+
+    /* ======= App State ======= */
+    const state = {
+      prizes: JSON.parse(localStorage.getItem('tm_prizes')||'null') || defaultPrizes.slice(),
+      bagCount: parseInt(localStorage.getItem('tm_bagCount')||4),
+      bgData: localStorage.getItem('tm_bg')||'',
+    };
+
+    /* ======= DOM ======= */
+    const stage = document.getElementById('stage');
+    const prizeListEl = document.getElementById('prizeList');
+    const bagCount = document.getElementById('bagCount');
+    const bagCountLabel = document.getElementById('bagCountLabel');
+    const bgFile = document.getElementById('bgFile');
+    const bgPreview = document.getElementById('bgPreview');
+    const clearBg = document.getElementById('clearBg');
+
+    /* ======= Render functions ======= */
+    function renderStage(){
+      stage.innerHTML='';
+      for(let i=0;i<state.bagCount;i++){
+        const bag = document.createElement('div');bag.className='bag';bag.dataset.index=i;
+        const wrap = document.createElement('div');wrap.className='wrap';
+
+        const flap = document.createElement('div');flap.className='flap';
+        const paper = document.createElement('div');paper.className='paper';
+        const inner = document.createElement('div');inner.className='inner';
+
+        // choose prize for each bag (random from list, but deterministic for this session)
+        const prize = state._assignment && state._assignment[i] ? state._assignment[i] : state.prizes[Math.floor(Math.random()*state.prizes.length)];
+
+        const prizeBox = document.createElement('div');prizeBox.className='prize';
+        const pImg = document.createElement('img');pImg.src = prize.img || placeholderData('png');pImg.alt = prize.name;
+        const pName = document.createElement('div');pName.className='name';pName.textContent = prize.name;
+        prizeBox.appendChild(pImg);prizeBox.appendChild(pName);
+
+        inner.appendChild(prizeBox);
+        paper.appendChild(inner);
+        wrap.appendChild(flap);
+        wrap.appendChild(paper);
+        bag.appendChild(wrap);
+
+        const label = document.createElement('div');label.className='label';label.textContent='Túi #' + (i+1);
+        bag.appendChild(label);
+
+        bag.addEventListener('click', async ()=>{
+          if(bag.classList.contains('open')) return;
+          bag.classList.add('open');
+          // reveal confetti and sound
+          confettiBurst();
+          playSound();
+        });
+
+        stage.appendChild(bag);
+      }
+    }
+
+    function renderPrizeList(){
+      prizeListEl.innerHTML='';
+      state.prizes.forEach((p,idx)=>{
+        const item = document.createElement('div');item.className='prize-item';
+        const img = document.createElement('img');img.src = p.img || placeholderData('png');
+        const txt = document.createElement('div');txt.style.flex='1';
+        const title = document.createElement('div');title.textContent=p.name;title.style.fontWeight='700';
+        const actions = document.createElement('div');actions.style.display='flex';actions.style.gap='6px'
+        const up = document.createElement('button');up.textContent='▲';up.className='ghost';up.style.padding='6px';
+        const down = document.createElement('button');down.textContent='▼';down.className='ghost';down.style.padding='6px';
+        const del = document.createElement('button');del.textContent='✖';del.className='ghost';del.style.padding='6px';
+        actions.appendChild(up);actions.appendChild(down);actions.appendChild(del);
+
+        up.addEventListener('click', ()=>{if(idx>0){state.prizes.splice(idx-1,0,state.prizes.splice(idx,1)[0]);saveState();renderPrizeList();renderStage();}});
+        down.addEventListener('click', ()=>{if(idx<state.prizes.length-1){state.prizes.splice(idx+1,0,state.prizes.splice(idx,1)[0]);saveState();renderPrizeList();renderStage();}});
+        del.addEventListener('click', ()=>{state.prizes.splice(idx,1);saveState();renderPrizeList();renderStage();});
+
+        txt.appendChild(title);
+        txt.appendChild(document.createElement('div')).textContent='ID: ' + (idx+1);
+        item.appendChild(img);item.appendChild(txt);item.appendChild(actions);
+        prizeListEl.appendChild(item);
+      });
+    }
+
+    /* ======= Events & Controls ======= */
+    document.getElementById('addPrize').addEventListener('click',async ()=>{
+      const name = document.getElementById('prizeName').value.trim();
+      const file = document.getElementById('prizeImage').files[0];
+      if(!name) return alert('Vui lòng nhập tên quà');
+      let img='';
+      if(file) img = await readFileAsDataURL(file);
+      state.prizes.push({name, img});
+      document.getElementById('prizeName').value='';document.getElementById('prizeImage').value='';
+      saveState();renderPrizeList();renderStage();
+    });
+
+    document.getElementById('resetPrizes').addEventListener('click', ()=>{if(confirm('Reset về mặc định?')){state.prizes = defaultPrizes.slice();saveState();renderPrizeList();renderStage();}});
+
+    bagCount.addEventListener('input', ()=>{bagCountLabel.textContent = bagCount.value;state.bagCount = parseInt(bagCount.value);saveState();renderStage();});
+
+    document.getElementById('revealAll').addEventListener('click', ()=>{document.querySelectorAll('.bag').forEach(b=>b.classList.add('open'));confettiBurst();playSound();});
+    document.getElementById('shuffle').addEventListener('click', ()=>{shuffleAssignments();renderStage();});
+    document.getElementById('randomPick').addEventListener('click', ()=>{const idx=Math.floor(Math.random()*state.bagCount);const b=document.querySelector('.bag[data-index="'+idx+'"]');if(b){b.click();b.scrollIntoView({behavior:'smooth',block:'center'})}});
+
+    document.getElementById('saveSettings').addEventListener('click', ()=>{saveState();alert('Đã lưu cài đặt vào localStorage của trình duyệt. Bạn có thể export file JSON sau.')});
+    document.getElementById('loadSettings').addEventListener('click', ()=>{loadState();renderPrizeList();renderStage();alert('Đã tải cài đặt từ localStorage (nếu có).')});
+
+    clearBg.addEventListener('click', ()=>{state.bgData='';localStorage.removeItem('tm_bg');applyBg();});
+    bgFile.addEventListener('change', async ()=>{const f=bgFile.files[0];if(!f) return;state.bgData = await readFileAsDataURL(f);localStorage.setItem('tm_bg', state.bgData);applyBg();});
+
+    /* ======= Helpers ======= */
+    function saveState(){localStorage.setItem('tm_prizes', JSON.stringify(state.prizes));localStorage.setItem('tm_bagCount', state.bagCount);if(state.bgData)localStorage.setItem('tm_bg', state.bgData);}
+    function loadState(){state.prizes = JSON.parse(localStorage.getItem('tm_prizes')||'null') || defaultPrizes.slice();state.bagCount = parseInt(localStorage.getItem('tm_bagCount')||4);state.bgData = localStorage.getItem('tm_bg')||'';bagCount.value=state.bagCount;bagCountLabel.textContent=state.bagCount;applyBg();}
+
+    function placeholderData(type='png'){
+      // simple SVG placeholder as dataURL
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='300'><rect width='100%' height='100%' fill='#112233'/><text x='50%' y='50%' dominant-baseline='middle' text-anchor='middle' fill='#99c2e8' font-size='24'>HÌNH</text></svg>`;
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+
+    function shuffleAssignments(){
+      const arr = state.prizes.slice();
+      for(let i=arr.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[arr[i],arr[j]]=[arr[j],arr[i]]}
+      state._assignment = [];
+      for(let i=0;i<state.bagCount;i++) state._assignment[i] = arr[i % arr.length];
+      saveState();
+    }
+
+    /* ======= Confetti (simple) ======= */
+    const confCanvas = document.getElementById('confetti');
+    const c = confCanvas.getContext && confCanvas.getContext('2d');
+    let confettiPieces=[];
+    function resizeCanvas(){confCanvas.width = window.innerWidth; confCanvas.height = window.innerHeight}
+    window.addEventListener('resize', resizeCanvas);resizeCanvas();
+    function confettiBurst(){
+      if(!c) return;
+      for(let i=0;i<120;i++){confettiPieces.push({x:Math.random()*confCanvas.width,y:-20+Math.random()*40,vx:(Math.random()-0.5)*6,vy:Math.random()*4+2,rot:Math.random()*360,vr:Math.random()*8+2,w:6+Math.random()*8,h:8+Math.random()*6,col:['#ff7ab6','#72f0ff','#ffe08a'][Math.floor(Math.random()*3)],life:200+Math.random()*120})}
+      if(!window._confettiRunning) runConfetti();
+    }
+    function runConfetti(){window._confettiRunning=true;function frame(){c.clearRect(0,0,confCanvas.width,confCanvas.height);for(let i=confettiPieces.length-1;i>=0;i--){const p=confettiPieces[i];p.x+=p.vx;p.y+=p.vy;p.vy+=0.12;p.rot+=p.vr;p.life--;c.save();c.translate(p.x,p.y);c.rotate(p.rot*Math.PI/180);c.fillStyle=p.col;c.fillRect(-p.w/2,-p.h/2,p.w,p.h);c.restore();if(p.y>confCanvas.height+40||p.life<0) confettiPieces.splice(i,1)}if(confettiPieces.length>0) requestAnimationFrame(frame);else window._confettiRunning=false}requestAnimationFrame(frame)}
+
+    /* ======= Sound ======= */
+    const audio = new Audio();
+    audio.src = 'data:audio/mp3;base64,//uQZAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA...'; // placeholder (silent) - replace with own base64 or URL if desired
+    function playSound(){try{audio.currentTime=0;audio.play().catch(()=>{});}catch(e){}}
+
+    /* ======= Init ======= */
+    function applyBg(){if(state.bgData){document.body.style.backgroundImage = `url(${state.bgData}), radial-gradient(1200px 600px at 10% 10%, rgba(255,122,182,0.06), transparent)`;bgPreview.style.backgroundImage = `url(${state.bgData})`;bgPreview.textContent='';}else{document.body.style.backgroundImage = 'radial-gradient(1200px 600px at 10% 10%, rgba(255,122,182,0.06), transparent), linear-gradient(180deg,#051024 0%, #081025 100%)';bgPreview.style.backgroundImage='none';bgPreview.textContent='Chưa có hình';}}
+
+    function init(){loadState();renderPrizeList();if(!state._assignment) shuffleAssignments();renderStage();applyBg();}
+    init();
+
+    /* ======= Extra: quick export/import JSON ======= */
+    window.addEventListener('keydown', (e)=>{if(e.ctrlKey && e.key==='e'){e.preventDefault();const data = {prizes:state.prizes,bagCount:state.bagCount,bg:state.bgData};const blob=new Blob([JSON.stringify(data, null, 2)],{type:'application/json'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='tui-mu-settings.json';a.click();URL.revokeObjectURL(url);}if(e.ctrlKey && e.key==='i'){e.preventDefault();const input=document.createElement('input');input.type='file';input.accept='application/json';input.onchange=async (ev)=>{const f=ev.target.files[0];if(!f) return;const txt=await f.text();try{const j=JSON.parse(txt);state.prizes=j.prizes||state.prizes;state.bagCount=j.bagCount||state.bagCount;state.bgData=j.bg||state.bgData;saveState();loadState();renderPrizeList();renderStage();alert('Imported settings OK')}catch(err){alert('File không hợp lệ')}};input.click();}}
+    );
+
+    // end script
+  </script>
+</body>
+</html>
